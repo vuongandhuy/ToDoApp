@@ -1,0 +1,190 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+
+public class ToDoGUI extends JFrame implements ActionListener {
+
+    private TODOList todoList;
+
+    private JTextField taskField;
+    private JTextField priorityField;
+    private JTextArea outputArea;
+    private JButton addButton;
+    private JButton viewButton;
+    private JButton completeButton;
+
+    public ToDoGUI() {
+
+        todoList = new TODOList();
+
+        initializeGUI();
+    }
+    
+    private void initializeGUI() {
+        setupMainWindow();
+        createComponents();
+        setupLayout();
+        setupEventHandlers();
+    }
+    
+    private void setupMainWindow() {
+        setTitle("To-Do App");
+        setSize(450, 350);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+    }
+    
+    private void createComponents() {
+
+        taskField = new JTextField(15);
+        priorityField = new JTextField(5);
+
+        addButton = new JButton("Add Task");
+        viewButton = new JButton("View Tasks");
+        completeButton = new JButton("Mark Complete");
+
+        outputArea = new JTextArea(12, 35);
+        outputArea.setEditable(false);
+    }
+    
+    private void setupLayout() {
+
+        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JPanel inputPanel = new JPanel(new FlowLayout());
+        inputPanel.add(new JLabel("Task Name:"));
+        inputPanel.add(taskField);
+        inputPanel.add(new JLabel("Priority (1-5):"));
+        inputPanel.add(priorityField);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        buttonPanel.add(addButton);
+        buttonPanel.add(viewButton);
+        buttonPanel.add(completeButton);
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.add(inputPanel, BorderLayout.NORTH);
+        topPanel.add(buttonPanel, BorderLayout.CENTER);
+
+        JScrollPane scrollPane = new JScrollPane(outputArea);
+
+        mainPanel.add(topPanel, BorderLayout.NORTH);
+        mainPanel.add(scrollPane, BorderLayout.CENTER);
+
+        setContentPane(mainPanel);
+    }
+    
+    private void setupEventHandlers() {
+        addButton.addActionListener(this);
+        viewButton.addActionListener(this);
+        completeButton.addActionListener(this);
+
+        taskField.addActionListener(e -> addTask());
+        priorityField.addActionListener(e -> addTask());
+    }
+    
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        String command = e.getActionCommand();
+        
+        switch (command) {
+            case "Add Task":
+                addTask();
+                break;
+            case "View Tasks":
+                viewTasks();
+                break;
+            case "Mark Complete":
+                markTaskComplete();
+                break;
+        }
+    }
+    
+    private void addTask() {
+
+        String taskName = taskField.getText().trim();
+        String priorityText = priorityField.getText().trim();
+        
+        try {
+
+            if (taskName.isEmpty()) {
+                showError("Task name cannot be empty!");
+                return;
+            }
+
+            if (priorityText.isEmpty()) {
+                showError("Please enter a priority (1-5).");
+                return;
+            }
+            
+            int priority = Integer.parseInt(priorityText);
+
+            todoList.addTask(taskName, priority);
+
+            taskField.setText("");
+            priorityField.setText("");
+            updateOutput("Task added successfully!\n\n" + todoList.getTasksAsString());
+            taskField.requestFocus();
+            
+        } catch (NumberFormatException ex) {
+            showError("Priority must be a number between 1 and 5.");
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+        }
+    }
+    
+    private void viewTasks() {
+
+        updateOutput(todoList.getTasksAsString());
+    }
+    
+    private void markTaskComplete() {
+        if (todoList.getTaskCount() == 0) {
+            showError("No tasks available to mark as complete.");
+            return;
+        }
+        
+        try {
+            String input = JOptionPane.showInputDialog(
+                this, 
+                "Enter the task number to mark as complete:",
+                "Mark Task Complete",
+                JOptionPane.QUESTION_MESSAGE
+            );
+            
+            if (input != null && !input.trim().isEmpty()) {
+                int taskNumber = Integer.parseInt(input.trim());
+                boolean success = todoList.markTaskComplete(taskNumber - 1);
+                
+                if (success) {
+                    showInfo("Task " + taskNumber + " marked as complete!");
+                    updateOutput(todoList.getTasksAsString());
+                } else {
+                    showError("Invalid task number. Please enter a number between 1 and " + todoList.getTaskCount());
+                }
+            }
+        } catch (NumberFormatException ex) {
+            showError("Please enter a valid task number.");
+        }
+    }
+
+    private void updateOutput(String text) {
+        outputArea.setText(text);
+        outputArea.setCaretPosition(0);
+    }
+    
+    private void showError(String message) {
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+    
+    private void showInfo(String message) {
+        JOptionPane.showMessageDialog(this, message, "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new ToDoGUI().setVisible(true);
+        });
+    }
+}
